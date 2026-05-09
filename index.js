@@ -15,8 +15,7 @@ import imageRoutes from './routes/image.js';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Initialize database (async because sql.js loads WebAssembly)
-await initDatabase();
+// Initialize database will happen inside app.listen to avoid startup timeouts on cloud platforms
 
 // ─── Middleware ────────────────────────────────────────────────
 
@@ -113,7 +112,12 @@ app.use((err, req, res, next) => {
 
 // ─── Start ────────────────────────────────────────────────────
 
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', async () => {
+  try {
+    await initDatabase();
+  } catch (error) {
+    console.error('CRITICAL: Failed to initialize database:', error);
+  }
   console.log('');
   console.log('╔═══════════════════════════════════════════════╗');
   console.log('║         Chat24/7 API Server v1.0.0            ║');
