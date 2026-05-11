@@ -15,7 +15,20 @@ import imageRoutes from './routes/image.js';
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Initialize database will happen inside app.listen to avoid startup timeouts on cloud platforms
+let isDbInitialized = false;
+
+// Middleware to ensure DB is initialized (needed for Vercel)
+app.use(async (req, res, next) => {
+  if (!isDbInitialized) {
+    try {
+      await initDatabase();
+      isDbInitialized = true;
+    } catch (error) {
+      console.error('DB Init Error:', error);
+    }
+  }
+  next();
+});
 
 // ─── Middleware ────────────────────────────────────────────────
 
@@ -113,10 +126,13 @@ app.use((err, req, res, next) => {
 // ─── Start ────────────────────────────────────────────────────
 
 app.listen(PORT, '0.0.0.0', async () => {
-  try {
-    await initDatabase();
-  } catch (error) {
-    console.error('CRITICAL: Failed to initialize database:', error);
+  if (!isDbInitialized) {
+    try {
+      await initDatabase();
+      isDbInitialized = true;
+    } catch (error) {
+      console.error('CRITICAL: Failed to initialize database:', error);
+    }
   }
   console.log('');
   console.log('╔═══════════════════════════════════════════════╗');
